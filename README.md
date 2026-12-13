@@ -9,7 +9,7 @@ A pure-Emacs, Denote-first static blog generator. Write Org-mode notes in `.txt`
 - **Safe `denote:` links:**
   - `[[denote:ID][label]]` to another published post resolves to its post URL.
   - `[[denote:ID][label]]` to an unpublished/private note degrades to plain text (`<span class="unpublished-link">`) instead of producing a broken link.
-- **Full Org power:** Uses Emacs's native `ox-html` exporter—tables, footnotes, LaTeX math (MathJax), blockquotes, source blocks, and local images (automatically copied to `public/assets/`) all work natively.
+- **Full Org power + Sidenotes:** Uses Emacs's native `ox-html` exporter—tables, LaTeX math (MathJax), blockquotes, source blocks, and local images (automatically copied to `public/assets/`) all work natively. Org footnotes (`[fn:1]`, `[fn::inline]`) become Tufte-style margin sidenotes (no JavaScript), and `#+begin_marginnote` creates unnumbered margin notes.
 - **Zero required external packages:** Works with stock `emacs --batch -Q` (uses `htmlize` automatically if available in your `load-path`).
 
 ## Local Usage
@@ -35,7 +35,7 @@ ORG_BLOG_NOTES_DIR=~/Documents/org/blog ORG_BLOG_OUTPUT_DIR=public emacs --batch
 
 ## Private Notes Repo + GitHub Pages Setup
 
-Keep this generator in a public (or Pages-enabled) repo and your `.org` files in a separate **private** repo (e.g., `youruser/notes`):
+Keep this generator in a public (or Pages-enabled) repo and your note files in a separate **private** repo (e.g., `youruser/notes`):
 
 1. **Enable GitHub Pages** on this repository:
    **Settings → Pages → Build and deployment → Source: GitHub Actions**.
@@ -68,5 +68,5 @@ Keep this generator in a public (or Pages-enabled) repo and your `.org` files in
 ## Customizing
 
 - **Site & export settings:** Edit [config.el](config.el) (automatically loaded by [publish.el](publish.el)).
-- **Styling:** Edit [static/style.css](static/style.css).
+- **Styling:** Edit [static/style.css](static/style.css). During `make serve`, `public/style.css` is symlinked to `static/style.css` so CSS changes appear on browser refresh without rebuilding (while `make build` and CI copy the real file).
 - **HTML layout, tags, or RSS:** Edit [publish.el](publish.el) (e.g., `org-blog--render-shell`).

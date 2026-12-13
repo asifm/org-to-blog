@@ -1,0 +1,23 @@
+#+title:      Monospace Typography and Sidenotes
+#+date:       [2026-12-05 Sat 10:30]
+#+filetags:   :design:typography:publish:
+#+identifier: 20261205T103000
+#+description: Pairing fixed-width typefaces with Tufte-style margin sidenotes.
+
+* Why Monospace for Prose?
+
+Fixed-width fonts give essays the feel of plain-text notebooks and technical
+manuals[fn:1]. Paired with generous line height (=1.72=) and a =68ch= measure,
+long-form reading stays comfortable.
+
+#+caption: Main prose column alongside a right-margin sidenote.
+#+attr_html: :alt Diagram of the 68ch main column and right-margin sidenote layout
+[[file:images/sidenote-layout.svg]]
+
+* Margin Notes Without JavaScript
+
+On wide viewports, sidenotes float into the right margin and stack cleanly
+using =float: right; clear: right;=[fn::On narrow screens, tapping the
+superscript number toggles the note inline using a hidden CSS checkbox.].
+
+[fn:1] This theme uses *Space Mono* for headings and *IBM Plex Mono* for body copy.

@@ -1,26 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Space+Mono:wght@700&display=swap');
+
 :root {
   --bg: #ffffff;
-  --fg: #1f2328;
-  --muted: #656d76;
-  --border: #d0d7de;
-  --surface: #f6f8fa;
-  --accent: #0969da;
-  --code-bg: #f6f8fa;
-  --tag-bg: #eff2f5;
-  --max-width: 720px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --fg: #e6edf3;
-    --muted: #8b949e;
-    --border: #30363d;
-    --surface: #161b22;
-    --accent: #58a6ff;
-    --code-bg: #161b22;
-    --tag-bg: #21262d;
-  }
+  --fg: #141413;
+  --muted: #6b6b66;
+  --border: #e2e2dd;
+  --surface: #f7f7f5;
+  --accent: #b83b24;
+  --code-bg: #f5f5f2;
+  --tag-bg: #f5f5f2;
+  --font-mono: 'IBM Plex Mono', 'Berkeley Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: 'Space Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --max-width: 68ch;
 }
 
 *, *::before, *::after {
@@ -29,11 +20,12 @@
 
 body {
   margin: 0;
-  font-family: "DejaVu Sans Mono", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  font-size: 17px;
-  line-height: 1.65;
+  font-family: var(--font-mono);
+  font-size: 15.5px;
+  line-height: 1.72;
   color: var(--fg);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 .container {
@@ -44,18 +36,20 @@ body {
 
 a {
   color: var(--accent);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 a:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 /* Header & Footer */
 .site-header {
-  border-bottom: 1px solid var(--border);
-  padding: 1rem 0;
-  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--fg);
+  padding: 1.1rem 0;
+  margin-bottom: 2.5rem;
 }
 
 .site-header .container {
@@ -67,29 +61,47 @@ a:hover {
 }
 
 .site-title {
-  font-size: 1.15rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
   font-weight: 700;
   color: var(--fg);
+  text-decoration: none;
+  letter-spacing: -0.02em;
 }
 
 .site-nav {
   display: flex;
   gap: 1.25rem;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+}
+
+.site-nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--fg);
+  text-decoration: underline;
 }
 
 .site-footer {
-  margin-top: 4rem;
+  margin-top: 4.5rem;
   padding: 1.5rem 0;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
 /* Index & Tag Lists */
 .intro {
   color: var(--muted);
-  margin-bottom: 2rem;
+  margin-bottom: 2.25rem;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .post-list {
@@ -99,8 +111,8 @@ a:hover {
 }
 
 .post-item {
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--border);
+  padding: 1rem 0;
+  border-bottom: 1px dashed var(--border);
 }
 
 .post-item:last-child {
@@ -110,13 +122,12 @@ a:hover {
 .post-item-header {
   display: flex;
   align-items: baseline;
-  gap: 0.9rem;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
 .post-item-header time,
 .post-meta time {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85rem;
   color: var(--muted);
   flex-shrink: 0;
@@ -124,26 +135,35 @@ a:hover {
 
 .post-item-title {
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.post-item-title:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .post-item-desc {
-  margin: 0.3rem 0 0.4rem;
+  margin: 0.35rem 0 0.5rem;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .tag {
   display: inline-block;
-  font-size: 0.8rem;
-  padding: 0.1rem 0.45rem;
-  border-radius: 4px;
+  font-size: 0.78rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--border);
   background: var(--tag-bg);
   color: var(--muted);
+  text-decoration: none;
   margin-right: 0.25rem;
 }
 
 .tag:hover {
+  border-color: var(--fg);
   color: var(--fg);
   text-decoration: none;
 }
@@ -163,12 +183,13 @@ a:hover {
 
 /* Post Content & Org Elements */
 .post-header {
-  margin-bottom: 2rem;
+  margin-bottom: 2.25rem;
 }
 
 .post-header h1 {
-  margin: 0 0 0.5rem;
-  line-height: 1.25;
+  margin: 0 0 0.6rem;
+  font-size: 1.65rem;
+  line-height: 1.3;
 }
 
 .post-meta {
@@ -181,55 +202,56 @@ a:hover {
 .post-content h2,
 .post-content h3,
 .post-content h4 {
-  margin-top: 2rem;
-  line-height: 1.3;
+  margin-top: 2.25rem;
+  line-height: 1.35;
 }
 
 .post-content img {
   max-width: 100%;
   height: auto;
-  border-radius: 6px;
+  border: 1px solid var(--border);
 }
 
 .post-content figure {
-  margin: 1.5rem 0;
+  margin: 1.75rem 0;
   text-align: center;
 }
 
 .post-content figcaption {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--muted);
-  margin-top: 0.4rem;
+  margin-top: 0.45rem;
 }
 
 .post-content blockquote {
-  margin: 1.25rem 0;
+  margin: 1.5rem 0;
   padding: 0.25rem 1rem;
-  border-left: 3px solid var(--border);
+  border-left: 2px solid var(--fg);
   color: var(--muted);
+  font-style: italic;
 }
 
 .post-content code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.88em;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
   background: var(--code-bg);
-  padding: 0.15em 0.35em;
-  border-radius: 4px;
+  padding: 0.12em 0.35em;
+  border: 1px solid var(--border);
 }
 
 .post-content pre {
   background: var(--code-bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
   padding: 1rem;
   overflow-x: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.55;
 }
 
 .post-content pre code {
   background: none;
+  border: none;
   padding: 0;
 }
 
@@ -237,7 +259,7 @@ a:hover {
   width: 100%;
   border-collapse: collapse;
   margin: 1.5rem 0;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .post-content th,
@@ -249,32 +271,155 @@ a:hover {
 
 .post-content th {
   background: var(--surface);
+  font-weight: 600;
 }
 
 /* Org Footnotes & Special States */
-#footnotes {
-  margin-top: 3rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.9rem;
-}
-
 .unpublished-link {
   border-bottom: 1px dotted var(--muted);
   cursor: help;
 }
 
 .todo {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8em;
-  color: #d29922;
+  color: #9a6700;
 }
 
 .done {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8em;
-  color: #3fb950;
+  color: #1a7f37;
 }
+
+.reading-time {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Callout & Full-Width Blocks (#+begin_note, #+begin_warning, #+begin_fullwidth) */
+.note,
+.warning {
+  margin: 1.5rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--fg);
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+
+.warning {
+  border-left-color: var(--accent);
+}
+
+.note p:first-child,
+.warning p:first-child {
+  margin-top: 0;
+}
+
+.note p:last-child,
+.warning p:last-child {
+  margin-bottom: 0;
+}
+
+/* Table of Contents */
+#table-of-contents {
+  margin: 1.5rem 0 2rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+
+#table-of-contents h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+#table-of-contents ul {
+  list-style: none;
+  padding-left: 0.9rem;
+  margin: 0;
+}
+
+#table-of-contents > div > ul {
+  padding-left: 0;
+}
+
+#table-of-contents li {
+  margin: 0.25rem 0;
+}
+
+#table-of-contents a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+#table-of-contents a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Backlinks & Prev/Next Post Navigation */
+.backlinks {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.9rem;
+}
+
+.backlinks h2 {
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 0.6rem;
+}
+
+.backlinks ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.backlinks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.backlinks time {
+  color: var(--muted);
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+
+.post-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.post-nav-older {
+  text-align: right;
+}
+
+/* htmlize Syntax Highlighting (Light Monospace Theme) */
+.org-keyword { color: #b83b24; font-weight: 600; }
+.org-builtin { color: #953800; }
+.org-function-name { color: #0550ae; font-weight: 600; }
+.org-variable-name { color: #141413; }
+.org-type { color: #116329; }
+.org-constant { color: #0550ae; }
+.org-string { color: #1a7f37; }
+.org-comment,
+.org-comment-delimiter { color: #6b6b66; font-style: italic; }
 
 /* Tufte-style Sidenotes & Margin Notes */
 .margin-toggle {
@@ -300,10 +445,10 @@ label.sidenote-number {
   display: block;
   margin: 0.75rem 0;
   padding: 0.6rem 0.9rem;
-  border-left: 3px solid var(--border);
+  border-left: 2px solid var(--border);
   background: var(--surface);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  font-size: 0.85rem;
+  line-height: 1.55;
   color: var(--muted);
 }
 
@@ -316,7 +461,7 @@ label.sidenote-number {
 }
 
 .sidenote-num {
-  font-weight: 600;
+  font-weight: 700;
   margin-right: 0.25rem;
   color: var(--fg);
 }
@@ -341,9 +486,14 @@ label.sidenote-number {
     padding: 0;
     border-left: none;
     background: none;
-    font-size: 0.85rem;
-    line-height: 1.5;
+    font-size: 0.82rem;
+    line-height: 1.55;
     color: var(--muted);
+  }
+
+  .fullwidth {
+    width: calc(100% + 290px);
+    max-width: none;
   }
 }
 
@@ -351,5 +501,18 @@ label.sidenote-number {
   .container {
     margin-left: auto;
     margin-right: auto;
+  }
+
+  #table-of-contents {
+    float: left;
+    clear: left;
+    width: 230px;
+    margin: 0.15rem 0 1.5rem -270px;
+    padding: 0 1rem 0 0;
+    border: none;
+    border-right: 1px solid var(--border);
+    background: none;
+    font-size: 0.8rem;
+    line-height: 1.45;
   }
 }

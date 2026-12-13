@@ -23,14 +23,19 @@
 (require 'ox-html)
 (require 'subr-x)
 
-;; Optional syntax highlighting via htmlize if installed in load-path
-(require 'htmlize nil t)
-
-;;;; Configuration ------------------------------------------------------------
-
 (defvar org-blog-root-dir
   (file-name-directory (or load-file-name buffer-file-name default-directory))
   "Root directory of the blog generator repository.")
+
+;; Optional syntax highlighting via htmlize (from vendor/ or installed packages)
+(let ((vendor-dir (expand-file-name "vendor" org-blog-root-dir)))
+  (when (file-directory-p vendor-dir)
+    (add-to-list 'load-path vendor-dir)))
+(when (require 'package nil t)
+  (package-initialize))
+(require 'htmlize nil t)
+
+;;;; Configuration ------------------------------------------------------------
 
 (defvar org-blog-notes-dir
   (expand-file-name "~/Documents/org/blog")
@@ -106,6 +111,12 @@
 
 (defvar org-blog--current-slug nil
   "Slug of the post currently being exported.")
+
+(defvar org-blog--current-post nil
+  "Plist of the post currently being exported.")
+
+(defvar org-blog--backlinks (make-hash-table :test 'equal)
+  "Hash table mapping target Denote IDs to lists of linking post plists.")
 
 ;;;; Utilities ----------------------------------------------------------------
 
@@ -188,7 +199,9 @@ Returns a plist describing the note."
              (kw-tags (when filetags-raw
                         (split-string filetags-raw ":" t "[ \t]+")))
              (all-tags (delete-dups (append kw-tags filename-tags)))
-             (parsed-date (org-blog--parse-date date-raw id)))
+             (parsed-date (org-blog--parse-date date-raw id))
+             (words (count-words (point-min) (point-max)))
+             (reading-time (max 1 (ceiling (/ (float words) 200.0)))))
         (list :file filepath
               :id id
               :slug slug
@@ -197,6 +210,7 @@ Returns a plist describing the note."
               :description description
               :date-time (car parsed-date)
               :date-str (cdr parsed-date)
+              :reading-time reading-time
               :all-tags all-tags
               :public-tags (cl-remove-if
                             (lambda (tag) (member tag org-blog-internal-tags))
@@ -236,10 +250,21 @@ Resolves to a relative link if the target note is published, or plain text if no
            (target (gethash id org-blog--id-to-post))
            (label (or desc (and target (plist-get target :title)) id)))
       (if target
-          (format "<a href=\"%s.html%s\">%s</a>"
-                  (plist-get target :slug)
-                  (if anchor (concat "#" anchor) "")
-                  (org-blog--html-escape label))
+          (progn
+            (when (and org-blog--current-post
+                       (not (equal (plist-get org-blog--current-post :slug)
+                                   (plist-get target :slug))))
+              (let ((existing (gethash id org-blog--backlinks)))
+                (unless (cl-some (lambda (p)
+                                   (equal (plist-get p :slug)
+                                          (plist-get org-blog--current-post :slug)))
+                                 existing)
+                  (puthash id (append existing (list org-blog--current-post))
+                           org-blog--backlinks))))
+            (format "<a href=\"%s.html%s\">%s</a>"
+                    (plist-get target :slug)
+                    (if anchor (concat "#" anchor) "")
+                    (org-blog--html-escape label)))
         (message "Notice: denote:%s is not published; rendering as plain text." id)
         (format "<span class=\"unpublished-link\" title=\"Unpublished note\">%s</span>"
                 (org-blog--html-escape label))))))
@@ -392,15 +417,10 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
 
 ;;;; Export & Page Generators -------------------------------------------------
 
-(defun org-blog--export-post (post)
-  "Export a single POST plist to HTML in `org-blog-output-dir'/posts/."
+(defun org-blog--render-post-body (post)
+  "Export POST body to HTML and store it on POST as :body-html."
   (let* ((file (plist-get post :file))
          (slug (plist-get post :slug))
-         (title (plist-get post :title))
-         (date-str (plist-get post :date-str))
-         (tags (plist-get post :public-tags))
-         (desc (plist-get post :description))
-         (out-file (expand-file-name (format "posts/%s.html" slug) org-blog-output-dir))
          (org-export-use-babel org-blog-eval-babel)
          (org-confirm-babel-evaluate nil)
          (org-html-doctype "html5")
@@ -411,6 +431,7 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
          (org-html-with-latex 'mathjax)
          (org-html-htmlize-output-type (if (featurep 'htmlize) 'css 'inline-css))
          (org-blog--current-slug slug)
+         (org-blog--current-post post)
          (org-export-filter-final-output-functions
           (list #'org-blog--filter-local-assets
                 #'org-blog--filter-sidenotes))
@@ -419,22 +440,75 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
             (insert-file-contents file)
             (setq default-directory (file-name-directory file))
             (org-mode)
-            ;; Export body only so our shell controls header/nav/footer
             (org-export-as 'html nil nil t))))
+    (plist-put post :body-html body-html)
+    post))
+
+(defun org-blog--render-backlinks (post)
+  "Render HTML backlinks section for POST, or empty string if none."
+  (let* ((id (plist-get post :id))
+         (links (when id (gethash id org-blog--backlinks))))
+    (if (null links) ""
+      (concat
+       "<section class=\"backlinks\">\n"
+       "  <h2>Linked from</h2>\n"
+       "  <ul>\n"
+       (mapconcat
+        (lambda (src)
+          (format "    <li><a href=\"%s.html\">%s</a> <time datetime=\"%s\">%s</time></li>\n"
+                  (plist-get src :slug)
+                  (org-blog--html-escape (plist-get src :title))
+                  (plist-get src :date-str)
+                  (plist-get src :date-str)))
+        links "")
+       "  </ul>\n"
+       "</section>\n"))))
+
+(defun org-blog--render-post-nav (newer older)
+  "Render prev/next navigation given NEWER and OLDER post plists."
+  (if (and (null newer) (null older)) ""
+    (concat
+     "<nav class=\"post-nav\">\n"
+     (if newer
+         (format "  <a class=\"post-nav-newer\" href=\"%s.html\">← %s</a>\n"
+                 (plist-get newer :slug)
+                 (org-blog--html-escape (plist-get newer :title)))
+       "  <span></span>\n")
+     (if older
+         (format "  <a class=\"post-nav-older\" href=\"%s.html\">%s →</a>\n"
+                 (plist-get older :slug)
+                 (org-blog--html-escape (plist-get older :title)))
+       "  <span></span>\n")
+     "</nav>\n")))
+
+(defun org-blog--write-post (post &optional newer older)
+  "Write POST HTML page to `org-blog-output-dir'/posts/ with NEWER/OLDER links."
+  (let* ((file (plist-get post :file))
+         (slug (plist-get post :slug))
+         (title (plist-get post :title))
+         (date-str (plist-get post :date-str))
+         (reading-time (plist-get post :reading-time))
+         (tags (plist-get post :public-tags))
+         (desc (plist-get post :description))
+         (body-html (plist-get post :body-html))
+         (out-file (expand-file-name (format "posts/%s.html" slug) org-blog-output-dir)))
     (make-directory (file-name-directory out-file) t)
-    (let* ((post-header
+    (let* ((post-html
             (concat
              "<article class=\"post\">\n"
              "  <header class=\"post-header\">\n"
              (format "    <h1>%s</h1>\n" (org-blog--html-escape title))
              "    <div class=\"post-meta\">\n"
              (format "      <time datetime=\"%s\">%s</time>\n" date-str date-str)
+             (format "      <span class=\"reading-time\">· %d min read</span>\n" reading-time)
              (if tags (concat "      " (org-blog--render-tag-pills tags "../") "\n") "")
              "    </div>\n"
              "  </header>\n"
              "  <div class=\"post-content\">\n"
              body-html
              "  </div>\n"
+             (org-blog--render-backlinks post)
+             (org-blog--render-post-nav newer older)
              "</article>\n"))
            (meta-desc (if (string-empty-p desc) ""
                         (format "  <meta name=\"description\" content=\"%s\">\n"
@@ -445,7 +519,7 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
                       ""))
            (full-html (org-blog--render-shell
                        (format "%s — %s" title org-blog-site-title)
-                       post-header 1 (concat meta-desc mathjax))))
+                       post-html 1 (concat meta-desc mathjax))))
       (with-temp-file out-file
         (insert full-html)))
     (message "Exported: %s -> posts/%s.html" (file-name-nondirectory file) slug)))
@@ -533,13 +607,24 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
                      (format "#%s — %s" tag org-blog-site-title)
                      tag-body 1))))))))
 
+(defun org-blog--absolutize-rss-urls (html)
+  "Convert relative post/asset URLs in HTML to absolute URLs for RSS readers."
+  (let ((out (replace-regexp-in-string
+              "\\(src\\|href\\)=\"\\.\\./assets/"
+              (format "\\1=\"%s/assets/" org-blog-site-url)
+              html t nil)))
+    (replace-regexp-in-string
+     "href=\"\\([a-z0-9-]+\\.html\\(?:#[^\"]*\\)?\\)\""
+     (format "href=\"%s/posts/\\1\"" org-blog-site-url)
+     out t nil)))
+
 (defun org-blog--write-rss (posts)
-  "Write rss.xml for POSTS."
+  "Write full-text rss.xml for POSTS."
   (let ((out-file (expand-file-name "rss.xml" org-blog-output-dir)))
     (with-temp-file out-file
       (insert
        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-       "<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n"
+       "<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">\n"
        "  <channel>\n"
        (format "    <title>%s</title>\n" (org-blog--html-escape org-blog-site-title))
        (format "    <link>%s/</link>\n" org-blog-site-url)
@@ -547,10 +632,12 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
        (format "    <atom:link href=\"%s/rss.xml\" rel=\"self\" type=\"application/rss+xml\"/>\n" org-blog-site-url)
        (mapconcat
         (lambda (post)
-          (let ((title (plist-get post :title))
-                (url (format "%s/%s" org-blog-site-url (plist-get post :url)))
-                (desc (plist-get post :description))
-                (pub-date (org-blog--rfc822-date (plist-get post :date-time))))
+          (let* ((title (plist-get post :title))
+                 (url (format "%s/%s" org-blog-site-url (plist-get post :url)))
+                 (desc (plist-get post :description))
+                 (pub-date (org-blog--rfc822-date (plist-get post :date-time)))
+                 (body (org-blog--absolutize-rss-urls (or (plist-get post :body-html) "")))
+                 (cdata-safe (replace-regexp-in-string "]]>" "]]]]><![CDATA[>" body t t)))
             (concat
              "    <item>\n"
              (format "      <title>%s</title>\n" (org-blog--html-escape title))
@@ -559,10 +646,29 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
              (format "      <pubDate>%s</pubDate>\n" pub-date)
              (if (string-empty-p desc) ""
                (format "      <description>%s</description>\n" (org-blog--html-escape desc)))
+             (format "      <content:encoded><![CDATA[%s]]></content:encoded>\n" cdata-safe)
              "    </item>\n")))
         (seq-take posts 20) "")
        "  </channel>\n"
        "</rss>\n"))))
+
+(defun org-blog--write-sitemap (posts)
+  "Write sitemap.xml for POSTS and index pages."
+  (let ((out-file (expand-file-name "sitemap.xml" org-blog-output-dir)))
+    (with-temp-file out-file
+      (insert
+       "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+       "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+       (format "  <url><loc>%s/</loc></url>\n" org-blog-site-url)
+       (format "  <url><loc>%s/tags/</loc></url>\n" org-blog-site-url)
+       (mapconcat
+        (lambda (post)
+          (format "  <url><loc>%s/%s</loc><lastmod>%s</lastmod></url>\n"
+                  org-blog-site-url
+                  (plist-get post :url)
+                  (plist-get post :date-str)))
+        posts "")
+       "</urlset>\n"))))
 
 (defun org-blog--copy-static ()
   "Copy files from `org-blog-static-dir' to `org-blog-output-dir'."
@@ -579,16 +685,25 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
   "Build the entire static blog."
   (interactive)
   (clrhash org-blog--copied-assets)
+  (clrhash org-blog--backlinks)
   (when (file-directory-p org-blog-output-dir)
     (delete-directory org-blog-output-dir t))
   (make-directory org-blog-output-dir t)
   (let ((posts (org-blog--discover-posts)))
     (message "Found %d published post(s) in %s" (length posts) org-blog-notes-dir)
+    ;; Pass 1: export bodies and collect backlinks
     (dolist (post posts)
-      (org-blog--export-post post))
+      (org-blog--render-post-body post))
+    ;; Pass 2: write post pages with backlinks and prev/next navigation
+    (dotimes (i (length posts))
+      (let ((post (nth i posts))
+            (newer (when (> i 0) (nth (1- i) posts)))
+            (older (when (< (1+ i) (length posts)) (nth (1+ i) posts))))
+        (org-blog--write-post post newer older)))
     (org-blog--write-index posts)
     (org-blog--write-tags posts)
     (org-blog--write-rss posts)
+    (org-blog--write-sitemap posts)
     (org-blog--copy-static)
     (message "Build complete: %s" org-blog-output-dir)))
 

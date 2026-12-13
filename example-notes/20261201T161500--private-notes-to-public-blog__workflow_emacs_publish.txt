@@ -1,0 +1,19 @@
+#+title:      From Private Notes to a Public Blog
+#+date:       [2026-12-01 Tue 16:15]
+#+filetags:   :workflow:emacs:publish:
+#+identifier: 20261201T161500
+#+description: Keeping raw Denote files private while automating public HTML builds.
+
+* The Publishing Pipeline
+
+All raw notes live in a private repository. Only files tagged =publish= (and
+not =draft=) are exported into static HTML and deployed to GitHub Pages.
+
+#+caption: Private notes flow through publish.el to GitHub Pages.
+#+attr_html: :alt Diagram showing Private Notes -> publish.el -> GitHub Pages
+[[file:images/pipeline.svg]]
+
+You can also inspect or download the [[file:images/pipeline.svg][pipeline diagram SVG]] directly, or read
+[[denote:20261213T143130][Writing in Org and Denote]] for a tour of Org features[fn:1].
+
+[fn:1] Unreferenced images in your private notes directory are never copied to =public/=.

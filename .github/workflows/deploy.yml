@@ -36,6 +36,15 @@ jobs:
         with:
           version: 29.4
 
+      - name: Install htmlize for syntax highlighting
+        run: |
+          emacs --batch --eval "(progn
+            (require 'package)
+            (add-to-list 'package-archives '(\"nongnu\" . \"https://elpa.nongnu.org/nongnu/\") t)
+            (package-initialize)
+            (package-refresh-contents)
+            (package-install 'htmlize))"
+
       - name: Build site
         env:
           ORG_BLOG_NOTES_DIR: ${{ vars.NOTES_REPO != '' && 'notes' || 'example-notes' }}

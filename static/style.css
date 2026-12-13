@@ -47,6 +47,7 @@ a:hover {
 
 /* Header & Footer */
 .site-header {
+  view-transition-name: site-header;
   border-bottom: 1px solid var(--fg);
   padding: 1.1rem 0;
   margin-bottom: 2.5rem;
@@ -204,6 +205,59 @@ h1, h2, h3, h4 {
 .post-content h4 {
   margin-top: 2.25rem;
   line-height: 1.35;
+}
+
+/* Collapsible Headings (<details>/<summary>) */
+details[class^="outline-"] {
+  margin-top: 2rem;
+}
+
+details[class^="outline-"] > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+details[class^="outline-"] > summary::-webkit-details-marker {
+  display: none;
+}
+
+details[class^="outline-"] > summary::before {
+  content: "▾";
+  color: var(--muted);
+  font-size: 0.85em;
+  flex-shrink: 0;
+}
+
+details[class^="outline-"]:not([open]) > summary::before {
+  content: "▸";
+  color: var(--accent);
+}
+
+details[class^="outline-"]:not([open]) > summary::after {
+  content: "...";
+  color: var(--muted);
+  font-size: 0.8em;
+  line-height: 1.2;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-left: 0.25rem;
+}
+
+details[class^="outline-"] > summary:hover::before {
+  color: var(--accent);
+}
+
+details[class^="outline-"] > summary > h2,
+details[class^="outline-"] > summary > h3,
+details[class^="outline-"] > summary > h4,
+details[class^="outline-"] > summary > h5,
+details[class^="outline-"] > summary > h6 {
+  display: inline;
+  margin: 0;
 }
 
 .post-content img {
@@ -514,5 +568,31 @@ label.sidenote-number {
     background: none;
     font-size: 0.8rem;
     line-height: 1.45;
+  }
+}
+
+/* Cross-Document View Transitions (zero-JS progressive enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: 180ms ease-out both vt-fade-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 220ms ease-out both vt-fade-in;
+  }
+}
+
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }

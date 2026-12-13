@@ -25,8 +25,9 @@
       org-blog-file-regexp   "\\.\\(?:txt\\|org\\)\\'")
 
 ;; Org export behavior
-(setq org-blog-eval-babel     nil
-      org-blog-enable-mathjax t
-      org-blog-sidenotes      t)
+(setq org-blog-eval-babel           nil
+      org-blog-enable-mathjax       t
+      org-blog-sidenotes            t
+      org-blog-collapsible-headings t)
 
 ;;; config.el ends here

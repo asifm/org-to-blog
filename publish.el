@@ -83,6 +83,9 @@
 (defvar org-blog-sidenotes t
   "When non-nil, convert Org footnotes into Tufte-style margin sidenotes.")
 
+(defvar org-blog-collapsible-headings t
+  "When non-nil, make Org headings collapsible using <details>/<summary>.")
+
 ;; Load user overrides from config.el if present, then apply env overrides
 (let ((config-file (expand-file-name "config.el" org-blog-root-dir)))
   (when (file-exists-p config-file)
@@ -326,6 +329,47 @@ Resolves to a relative link if the target note is published, or plain text if no
                        ref-id num ref-id num note-html))))
          body t t)))))
 
+(defun org-blog--make-headings-collapsible (html)
+  "Convert `ox-html' outline containers in HTML into <details open> sections."
+  (if (not org-blog-collapsible-headings)
+      html
+    (with-temp-buffer
+      (insert html)
+      (goto-char (point-min))
+      (while (re-search-forward
+              "<div id=\"\\(outline-container-[^\"]+\\)\" class=\"\\(outline-[0-9]+\\)\">[ \t\n]*\\(<h[2-6][^>]*>.*?</h[2-6]>\\)"
+              nil t)
+        (let ((id (match-string 1))
+              (cls (match-string 2))
+              (heading (match-string 3))
+              (body-start nil))
+          (replace-match
+           (format "<details id=\"%s\" class=\"%s\" open>\n<summary>%s</summary>"
+                   id cls heading)
+           t t)
+          (setq body-start (point))
+          ;; Find the matching closing </div> for this outline-container
+          (let ((depth 1)
+                (found nil))
+            (while (and (> depth 0)
+                        (re-search-forward "<\\(/?\\)div\\b[^>]*>" nil t))
+              (if (string-empty-p (match-string 1))
+                  (setq depth (1+ depth))
+                (setq depth (1- depth))
+                (when (= depth 0)
+                  (setq found t)
+                  (replace-match "</details>" t t))))
+            ;; Continue scanning inside the body for nested subheadings
+            (when found
+              (goto-char body-start)))))
+      (buffer-string))))
+
+(defun org-blog--filter-collapsible-headings (text backend _info)
+  "Filter exported HTML to make headings collapsible."
+  (if (org-export-derived-backend-p backend 'html)
+      (org-blog--make-headings-collapsible text)
+    text))
+
 (defun org-blog--filter-sidenotes (text backend _info)
   "Filter exported HTML to convert footnotes into Tufte-style sidenotes."
   (if (org-export-derived-backend-p backend 'html)
@@ -373,6 +417,7 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
      "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
      (format "  <title>%s</title>\n" (org-blog--html-escape title))
      (format "  <link rel=\"stylesheet\" href=\"%sstyle.css\">\n" prefix)
+     "  <link rel=\"expect\" href=\"#main-content\" blocking=\"render\">\n"
      (format "  <link rel=\"alternate\" type=\"application/rss+xml\" title=\"%s\" href=\"%srss.xml\">\n"
              (org-blog--html-escape org-blog-site-title) prefix)
      (or extra-head "")
@@ -389,7 +434,7 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
      "      </nav>\n"
      "    </div>\n"
      "  </header>\n"
-     "  <main class=\"container\">\n"
+     "  <main id=\"main-content\" class=\"container\">\n"
      body
      "  </main>\n"
      "  <footer class=\"site-footer\">\n"
@@ -434,7 +479,8 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
          (org-blog--current-post post)
          (org-export-filter-final-output-functions
           (list #'org-blog--filter-local-assets
-                #'org-blog--filter-sidenotes))
+                #'org-blog--filter-sidenotes
+                #'org-blog--filter-collapsible-headings))
          (body-html
           (with-temp-buffer
             (insert-file-contents file)

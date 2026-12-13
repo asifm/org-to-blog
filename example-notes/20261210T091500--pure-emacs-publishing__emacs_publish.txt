@@ -1,0 +1,10 @@
+#+title:      Pure Emacs Publishing
+#+date:       [2026-12-10 Thu 09:15]
+#+filetags:   :emacs:publish:
+#+identifier: 20261210T091500
+#+description: Exporting Org files to HTML, tags, and RSS using only Emacs Lisp.
+
+* Overview
+
+This post is exported by =publish.el= using Emacs's built-in =ox-html= backend.
+No external static site generator is required.

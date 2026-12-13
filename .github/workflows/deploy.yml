@@ -1,0 +1,62 @@
+name: Build and Deploy Blog
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [notes-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout blog generator
+        uses: actions/checkout@v4
+
+      - name: Checkout private notes repository
+        if: ${{ vars.NOTES_REPO != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NOTES_REPO }}
+          token: ${{ secrets.NOTES_REPO_TOKEN }}
+          path: notes
+
+      - name: Setup Emacs
+        uses: purcell/setup-emacs@master
+        with:
+          version: 29.4
+
+      - name: Build site
+        env:
+          ORG_BLOG_NOTES_DIR: ${{ vars.NOTES_REPO != '' && 'notes' || 'example-notes' }}
+          ORG_BLOG_OUTPUT_DIR: public
+          ORG_BLOG_SITE_TITLE: ${{ vars.SITE_TITLE || 'Notes & Essays' }}
+          ORG_BLOG_SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+          ORG_BLOG_AUTHOR: ${{ vars.SITE_AUTHOR || github.repository_owner }}
+        run: emacs --batch -Q --script publish.el
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

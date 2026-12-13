@@ -1,0 +1,6 @@
+#+title:      Work in Progress
+#+date:       [2026-12-12 Sat 12:00]
+#+filetags:   :emacs:publish:draft:
+#+identifier: 20261212T120000
+
+Tagged =publish=, but also tagged =draft=, so it is excluded until =draft= is removed.

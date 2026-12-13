@@ -1,0 +1,355 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #656d76;
+  --border: #d0d7de;
+  --surface: #f6f8fa;
+  --accent: #0969da;
+  --code-bg: #f6f8fa;
+  --tag-bg: #eff2f5;
+  --max-width: 720px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --fg: #e6edf3;
+    --muted: #8b949e;
+    --border: #30363d;
+    --surface: #161b22;
+    --accent: #58a6ff;
+    --code-bg: #161b22;
+    --tag-bg: #21262d;
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "DejaVu Sans Mono", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* Header & Footer */
+.site-header {
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 0;
+  margin-bottom: 2rem;
+}
+
+.site-header .container {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.site-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.site-nav {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.site-footer {
+  margin-top: 4rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Index & Tag Lists */
+.intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.post-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.post-item {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-item:last-child {
+  border-bottom: none;
+}
+
+.post-item-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.post-item-header time,
+.post-meta time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.post-item-title {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.post-item-desc {
+  margin: 0.3rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: var(--tag-bg);
+  color: var(--muted);
+  margin-right: 0.25rem;
+}
+
+.tag:hover {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.tag-index {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+
+.tag-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Post Content & Org Elements */
+.post-header {
+  margin-bottom: 2rem;
+}
+
+.post-header h1 {
+  margin: 0 0 0.5rem;
+  line-height: 1.25;
+}
+
+.post-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.post-content h2,
+.post-content h3,
+.post-content h4 {
+  margin-top: 2rem;
+  line-height: 1.3;
+}
+
+.post-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.post-content figure {
+  margin: 1.5rem 0;
+  text-align: center;
+}
+
+.post-content figcaption {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-top: 0.4rem;
+}
+
+.post-content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.25rem 1rem;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.post-content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--code-bg);
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+}
+
+.post-content pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.post-content pre code {
+  background: none;
+  padding: 0;
+}
+
+.post-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.95rem;
+}
+
+.post-content th,
+.post-content td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.post-content th {
+  background: var(--surface);
+}
+
+/* Org Footnotes & Special States */
+#footnotes {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.unpublished-link {
+  border-bottom: 1px dotted var(--muted);
+  cursor: help;
+}
+
+.todo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8em;
+  color: #d29922;
+}
+
+.done {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8em;
+  color: #3fb950;
+}
+
+/* Tufte-style Sidenotes & Margin Notes */
+.margin-toggle {
+  display: none;
+}
+
+label.sidenote-number {
+  display: inline;
+  vertical-align: super;
+  font-size: 0.75em;
+  line-height: 0;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0 0.15em;
+}
+
+.sidenote {
+  display: none;
+}
+
+.margin-toggle:checked + .sidenote,
+.marginnote {
+  display: block;
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--border);
+  background: var(--surface);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.marginnote p:first-child {
+  margin-top: 0;
+}
+
+.marginnote p:last-child {
+  margin-bottom: 0;
+}
+
+.sidenote-num {
+  font-weight: 600;
+  margin-right: 0.25rem;
+  color: var(--fg);
+}
+
+@media (min-width: 1120px) {
+  .container {
+    margin-left: max(1.5rem, calc(50% - 490px));
+    margin-right: auto;
+  }
+
+  label.sidenote-number {
+    cursor: default;
+  }
+
+  .sidenote,
+  .marginnote {
+    display: block;
+    float: right;
+    clear: right;
+    width: 250px;
+    margin: 0.15rem -290px 1rem 0;
+    padding: 0;
+    border-left: none;
+    background: none;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+}
+
+@media (min-width: 1360px) {
+  .container {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

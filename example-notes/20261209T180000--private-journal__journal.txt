@@ -1,0 +1,6 @@
+#+title:      Private Journal
+#+date:       [2026-12-09 Wed 18:00]
+#+filetags:   :journal:
+#+identifier: 20261209T180000
+
+This note does not have the =publish= tag and should never appear on the blog.

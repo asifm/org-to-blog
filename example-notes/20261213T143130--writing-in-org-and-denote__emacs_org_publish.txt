@@ -1,0 +1,50 @@
+#+title:      Writing in Org and Denote
+#+date:       [2026-12-13 Sun 14:31]
+#+filetags:   :emacs:org:publish:
+#+identifier: 20261213T143130
+#+description: How a Denote notes folder doubles as a static blog without leaving Emacs.
+
+* Why Denote + Org?
+
+Denote keeps every note in a plain =.org= file with a stable timestamp identifier.
+By tagging selected notes with =publish=, they become blog posts while private
+notes stay private.
+
+For background on the build script, see [[denote:20261210T091500][Pure Emacs Publishing]].
+References to unpublished notes—like [[denote:20261209T180000][my private journal]]—degrade
+gracefully to plain text instead of creating broken links.
+
+* Full Org Features
+
+** Source Blocks
+
+#+begin_src emacs-lisp
+(defun hello-denote ()
+  (message "Published straight from Org!"))
+#+end_src
+
+** Tables & Math
+
+| Feature       | Supported | Notes                      |
+|---------------+-----------+----------------------------|
+| Denote links  | Yes       | Resolved at export time    |
+| LaTeX math    | Yes       | Rendered via MathJax       |
+| Footnotes     | Yes       | Native =ox-html= footnotes |
+
+Euler's identity: \( e^{i\pi} + 1 = 0 \).
+
+** Blockquotes & Sidenotes
+
+#+begin_quote
+Simplicity is prerequisite for reliability. — Edsger W. Dijkstra
+#+end_quote
+
+#+begin_marginnote
+This is an unnumbered margin note written with =#+begin_marginnote=.
+#+end_marginnote
+
+Org handles footnotes natively[fn:1], and =publish.el= turns them into Tufte-style
+margin sidenotes[fn::Inline footnotes work too, including =code= and links.] without
+any JavaScript.
+
+[fn:1] On wide screens this appears in the right margin; on mobile, tap the number to toggle it inline.

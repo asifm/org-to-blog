@@ -33,34 +33,28 @@
   "Root directory of the blog generator repository.")
 
 (defvar org-blog-notes-dir
-  (expand-file-name (or (getenv "ORG_BLOG_NOTES_DIR") "example-notes")
-                    org-blog-root-dir)
+  (expand-file-name "~/Documents/org/blog")
   "Directory containing your Denote / Org note files.")
 
 (defvar org-blog-output-dir
-  (expand-file-name (or (getenv "ORG_BLOG_OUTPUT_DIR") "public")
-                    org-blog-root-dir)
+  (expand-file-name "public" org-blog-root-dir)
   "Directory where the generated HTML site is written.")
 
 (defvar org-blog-static-dir
   (expand-file-name "static" org-blog-root-dir)
   "Directory containing static assets (CSS, favicon, etc.) copied to output.")
 
-(defvar org-blog-site-title
-  (or (getenv "ORG_BLOG_SITE_TITLE") "Notes & Essays")
+(defvar org-blog-site-title "Notes & Essays"
   "Blog title shown in header, page titles, and RSS feed.")
 
 (defvar org-blog-site-subtitle
-  (or (getenv "ORG_BLOG_SITE_SUBTITLE")
-      "Selected notes published from Emacs & Org mode.")
+  "Selected notes published from Emacs & Org mode."
   "Short subtitle shown on the home page.")
 
-(defvar org-blog-site-url
-  (string-trim-right (or (getenv "ORG_BLOG_SITE_URL") "https://example.github.io") "/")
+(defvar org-blog-site-url "https://example.github.io"
   "Canonical base URL of the blog (no trailing slash), used for RSS.")
 
-(defvar org-blog-author
-  (or (getenv "ORG_BLOG_AUTHOR") "Author")
+(defvar org-blog-author "Author"
   "Author name used in metadata and RSS.")
 
 (defvar org-blog-publish-tag "publish"
@@ -84,10 +78,23 @@
 (defvar org-blog-sidenotes t
   "When non-nil, convert Org footnotes into Tufte-style margin sidenotes.")
 
-;; Load user overrides from config.el if present
+;; Load user overrides from config.el if present, then apply env overrides
 (let ((config-file (expand-file-name "config.el" org-blog-root-dir)))
   (when (file-exists-p config-file)
     (load config-file nil t)))
+
+(when-let* ((v (getenv "ORG_BLOG_NOTES_DIR")))
+  (setq org-blog-notes-dir (expand-file-name v org-blog-root-dir)))
+(when-let* ((v (getenv "ORG_BLOG_OUTPUT_DIR")))
+  (setq org-blog-output-dir (expand-file-name v org-blog-root-dir)))
+(when-let* ((v (getenv "ORG_BLOG_SITE_TITLE")))
+  (setq org-blog-site-title v))
+(when-let* ((v (getenv "ORG_BLOG_SITE_SUBTITLE")))
+  (setq org-blog-site-subtitle v))
+(when-let* ((v (getenv "ORG_BLOG_SITE_URL")))
+  (setq org-blog-site-url (string-trim-right v "/")))
+(when-let* ((v (getenv "ORG_BLOG_AUTHOR")))
+  (setq org-blog-author v))
 
 ;;;; Internal State -----------------------------------------------------------
 
@@ -96,6 +103,9 @@
 
 (defvar org-blog--copied-assets (make-hash-table :test 'equal)
   "Hash table tracking copied local image assets.")
+
+(defvar org-blog--current-slug nil
+  "Slug of the post currently being exported.")
 
 ;;;; Utilities ----------------------------------------------------------------
 
@@ -236,18 +246,19 @@ Resolves to a relative link if the target note is published, or plain text if no
 
 (org-link-set-parameters "denote" :export #'org-blog--export-denote-link)
 
-(defun org-blog--copy-local-image (src-path)
-  "Copy local image SRC-PATH into output/assets/ and return relative URL from posts/."
+(defun org-blog--copy-local-asset (src-path)
+  "Copy local file SRC-PATH into output/assets/<slug>/ and return relative URL."
   (let* ((abs-src (expand-file-name src-path))
-         (assets-dir (expand-file-name "assets" org-blog-output-dir))
+         (slug-dir (or org-blog--current-slug "shared"))
+         (assets-dir (expand-file-name (format "assets/%s" slug-dir) org-blog-output-dir))
          (filename (file-name-nondirectory abs-src))
          (dest (expand-file-name filename assets-dir)))
-    (when (file-exists-p abs-src)
+    (when (file-regular-p abs-src)
       (make-directory assets-dir t)
       (unless (gethash dest org-blog--copied-assets)
         (copy-file abs-src dest t)
         (puthash dest t org-blog--copied-assets))
-      (format "../assets/%s" filename))))
+      (format "../assets/%s/%s" slug-dir filename))))
 
 (defun org-blog--convert-footnotes-to-sidenotes (html)
   "Convert `ox-html' footnotes in HTML into Tufte-style margin sidenotes."
@@ -290,36 +301,45 @@ Resolves to a relative link if the target note is published, or plain text if no
                        ref-id num ref-id num note-html))))
          body t t)))))
 
-(defun org-blog--html-link-filter (text backend _info)
-  "Rewrite local image paths in exported HTML and copy them to assets/."
-  (when (org-export-derived-backend-p backend 'html)
-    (let ((out (replace-regexp-in-string
-                "<img src=\"\\([^\"]+\\)\""
-                (lambda (match)
-                  (let ((src (match-string 1 match)))
-                    (if (or (string-prefix-p "http://" src)
-                            (string-prefix-p "https://" src)
-                            (string-prefix-p "data:" src)
-                            (string-prefix-p "../assets/" src))
-                        match
-                      (let ((clean-src (string-remove-prefix "file://" src)))
-                        (if-let* ((new-src (org-blog--copy-local-image clean-src)))
-                            (format "<img src=\"%s\"" new-src)
-                          match)))))
-                text t t)))
-      (org-blog--convert-footnotes-to-sidenotes out))))
+(defun org-blog--filter-sidenotes (text backend _info)
+  "Filter exported HTML to convert footnotes into Tufte-style sidenotes."
+  (if (org-export-derived-backend-p backend 'html)
+      (org-blog--convert-footnotes-to-sidenotes text)
+    text))
+
+(defun org-blog--rewrite-attr-urls (html tag attr)
+  "Rewrite local file URLs in HTML for <TAG ATTR=\"...\"> and copy assets."
+  (let ((re (format "<%s\\b\\([^>]*?\\)\\b%s=\"\\([^\"]+\\)\"" tag attr)))
+    (replace-regexp-in-string
+     re
+     (lambda (match)
+       (let ((mid (match-string 1 match))
+             (url (match-string 2 match)))
+         (if (or (string-match-p "\\`\\(?:https?://\\|mailto:\\|tel:\\|data:\\|javascript:\\|#\\|\\.\\./assets/\\)" url)
+                 (string-match-p "\\.html\\(?:#.*\\)?\\'" url))
+             match
+           (let ((clean (string-remove-prefix "file://" url)))
+             (if-let* ((new-url (org-blog--copy-local-asset clean)))
+                 (format "<%s%s%s=\"%s\"" tag mid attr new-url)
+               match)))))
+     html t t)))
+
+(defun org-blog--filter-local-assets (text backend _info)
+  "Rewrite local image and attachment paths in exported HTML and copy them to assets/."
+  (if (not (org-export-derived-backend-p backend 'html))
+      text
+    (org-blog--rewrite-attr-urls
+     (org-blog--rewrite-attr-urls text "img" "src")
+     "a" "href")))
 
 ;;;; HTML Templates -----------------------------------------------------------
 
 (defun org-blog--render-shell (title body &optional depth extra-head)
   "Wrap BODY in the site HTML5 shell.
 DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
-  (let* ((prefix (if (and depth (> depth 0))
-                     (apply #'concat (make-list depth "../"))
-                   ""))
-         (mathjax (if (and org-blog-enable-mathjax (and depth (= depth 1)))
-                      "<script defer src=\"https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js\"></script>"
-                    "")))
+  (let ((prefix (if (and depth (> depth 0))
+                    (apply #'concat (make-list depth "../"))
+                  "")))
     (concat
      "<!DOCTYPE html>\n"
      "<html lang=\"en\">\n"
@@ -331,7 +351,6 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
      (format "  <link rel=\"alternate\" type=\"application/rss+xml\" title=\"%s\" href=\"%srss.xml\">\n"
              (org-blog--html-escape org-blog-site-title) prefix)
      (or extra-head "")
-     (if (string-empty-p mathjax) "" (concat "  " mathjax "\n"))
      "</head>\n"
      "<body>\n"
      "  <header class=\"site-header\">\n"
@@ -391,8 +410,10 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
          (org-html-head-include-scripts nil)
          (org-html-with-latex 'mathjax)
          (org-html-htmlize-output-type (if (featurep 'htmlize) 'css 'inline-css))
+         (org-blog--current-slug slug)
          (org-export-filter-final-output-functions
-          (list #'org-blog--html-link-filter))
+          (list #'org-blog--filter-local-assets
+                #'org-blog--filter-sidenotes))
          (body-html
           (with-temp-buffer
             (insert-file-contents file)
@@ -418,9 +439,13 @@ DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
            (meta-desc (if (string-empty-p desc) ""
                         (format "  <meta name=\"description\" content=\"%s\">\n"
                                 (org-blog--html-escape desc))))
+           (mathjax (if (and org-blog-enable-mathjax
+                             (string-match-p "\\\\(\\|\\\\\\[\\|\\$\\$" body-html))
+                        "  <script defer src=\"https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js\"></script>\n"
+                      ""))
            (full-html (org-blog--render-shell
                        (format "%s — %s" title org-blog-site-title)
-                       post-header 1 meta-desc)))
+                       post-header 1 (concat meta-desc mathjax))))
       (with-temp-file out-file
         (insert full-html)))
     (message "Exported: %s -> posts/%s.html" (file-name-nondirectory file) slug)))

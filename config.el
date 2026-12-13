@@ -3,27 +3,20 @@
 ;;; Commentary:
 ;;
 ;; Customize your blog settings here. This file is automatically loaded by
-;; `publish.el' if present. Environment variables (used by `make' and GitHub
-;; Actions) take precedence when set.
+;; `publish.el' if present. Environment variables (ORG_BLOG_*) override these
+;; values when set (e.g. via `make' or GitHub Actions).
 
 ;;; Code:
 
 ;; Site metadata
-(setq org-blog-site-title    (or (getenv "ORG_BLOG_SITE_TITLE") "Notes & Essays")
-      org-blog-site-subtitle (or (getenv "ORG_BLOG_SITE_SUBTITLE")
-                                 "Selected notes published from Emacs & Org mode.")
-      org-blog-site-url      (string-trim-right
-                              (or (getenv "ORG_BLOG_SITE_URL") "https://example.github.io")
-                              "/")
-      org-blog-author        (or (getenv "ORG_BLOG_AUTHOR") "Author"))
+(setq org-blog-site-title    "Notes & Essays"
+      org-blog-site-subtitle "Selected notes published from Emacs & Org mode."
+      org-blog-site-url      "https://example.github.io"
+      org-blog-author        "Author")
 
 ;; Directories
-(setq org-blog-notes-dir  (if-let* ((env-dir (getenv "ORG_BLOG_NOTES_DIR")))
-                              (expand-file-name env-dir org-blog-root-dir)
-                            (expand-file-name "~/Documents/org/blog"))
-      org-blog-output-dir (expand-file-name
-                           (or (getenv "ORG_BLOG_OUTPUT_DIR") "public")
-                           org-blog-root-dir))
+(setq org-blog-notes-dir  (expand-file-name "~/Documents/org/blog")
+      org-blog-output-dir (expand-file-name "public" org-blog-root-dir))
 
 ;; Filtering & file discovery
 (setq org-blog-publish-tag   "publish"

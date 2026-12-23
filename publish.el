@@ -7,7 +7,7 @@
 ;; without `org-blog-draft-tag' (default: "draft") are exported.
 ;;
 ;; Run headlessly:
-;;   emacs --batch -Q --script publish.el
+;;   Emacs --batch -Q --script publish.el
 ;;
 ;; Configure via the variables below or environment variables:
 ;;   ORG_BLOG_NOTES_DIR   (default: "./example-notes")
@@ -242,7 +242,7 @@ Returns a plist describing the note."
 ;;;; Org Link & Asset Handling ------------------------------------------------
 
 (defun org-blog--export-denote-link (path desc backend _info)
-  "Export a `denote:ID' link for BACKEND.
+  "Export a `denote:' link for PATH with description DESC for BACKEND.
 Resolves to a relative link if the target note is published, or plain text if not."
   (if (not (org-export-derived-backend-p backend 'html))
       (or desc path)
@@ -365,13 +365,13 @@ Resolves to a relative link if the target note is published, or plain text if no
       (buffer-string))))
 
 (defun org-blog--filter-collapsible-headings (text backend _info)
-  "Filter exported HTML to make headings collapsible."
+  "Filter exported HTML TEXT for BACKEND to make headings collapsible."
   (if (org-export-derived-backend-p backend 'html)
       (org-blog--make-headings-collapsible text)
     text))
 
 (defun org-blog--filter-sidenotes (text backend _info)
-  "Filter exported HTML to convert footnotes into Tufte-style sidenotes."
+  "Filter exported HTML TEXT for BACKEND to convert footnotes into sidenotes."
   (if (org-export-derived-backend-p backend 'html)
       (org-blog--convert-footnotes-to-sidenotes text)
     text))
@@ -394,7 +394,7 @@ Resolves to a relative link if the target note is published, or plain text if no
      html t t)))
 
 (defun org-blog--filter-local-assets (text backend _info)
-  "Rewrite local image and attachment paths in exported HTML and copy them to assets/."
+  "Rewrite local asset paths in exported HTML TEXT for BACKEND and copy them."
   (if (not (org-export-derived-backend-p backend 'html))
       text
     (org-blog--rewrite-attr-urls
@@ -404,8 +404,9 @@ Resolves to a relative link if the target note is published, or plain text if no
 ;;;; HTML Templates -----------------------------------------------------------
 
 (defun org-blog--render-shell (title body &optional depth extra-head)
-  "Wrap BODY in the site HTML5 shell.
-DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/."
+  "Wrap BODY in the site HTML5 shell with page TITLE.
+DEPTH is 0 for root pages, 1 for pages in subdirectories like posts/ or tags/.
+EXTRA-HEAD is optional raw HTML appended to the <head> element."
   (let ((prefix (if (and depth (> depth 0))
                     (apply #'concat (make-list depth "../"))
                   "")))

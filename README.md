@@ -2,6 +2,8 @@
 
 A pure-Emacs, Denote-first static blog generator. Write Org-mode notes in `.txt` (or `.org`) files, tag a subset with `publish`, and build/deploy HTML, category & tag pages, backlinks, an RSS feed, and a sitemap via `emacs --batch` and GitHub Pages—while keeping your raw note files in a **private repository**.
 
+> **Note:** This repo is built primarily for personal use, so features, functions, and workflows may change without notice. Feel free to take, fork, and adapt it however you like—it should work out of the box as it stands (MIT licensed).
+
 ## Features
 
 - **Denote-friendly (optional), `.txt` or `.org`:** Works with plain Org files using any filename, and also reads Denote filenames (`YYYYMMDDTHHMMSS--slug__tags.txt`). Recognizes standard Org keywords (`#+title:`, `#+date:`, `#+filetags:`, `#+category:`, `#+identifier:`, `#+description:`, `#+slug:`).

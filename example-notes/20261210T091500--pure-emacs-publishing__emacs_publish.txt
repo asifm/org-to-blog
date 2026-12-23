@@ -1,6 +1,7 @@
 #+title:      Pure Emacs Publishing
 #+date:       [2026-12-10 Thu 09:15]
 #+filetags:   :emacs:publish:
+#+category:   Emacs
 #+identifier: 20261210T091500
 #+description: Exporting Org files to HTML, tags, and RSS using only Emacs Lisp.
 

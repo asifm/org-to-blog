@@ -169,6 +169,24 @@ h1, h2, h3, h4 {
   text-decoration: none;
 }
 
+.category {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+  margin-right: 0.35rem;
+}
+
+.category:hover {
+  background: var(--accent);
+  color: var(--bg);
+  text-decoration: none;
+}
+
+.category-index,
 .tag-index {
   list-style: none;
   padding: 0;
@@ -177,6 +195,7 @@ h1, h2, h3, h4 {
   gap: 0.6rem 1rem;
 }
 
+.category-count,
 .tag-count {
   color: var(--muted);
   font-size: 0.85rem;

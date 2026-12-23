@@ -1,10 +1,11 @@
 # org-to-blog
 
-A pure-Emacs, Denote-first static blog generator. Write Org-mode notes in `.txt` (or `.org`) files, tag a subset with `publish`, and build/deploy HTML, tag pages, backlinks, an RSS feed, and a sitemap via `emacs --batch` and GitHub Pages—while keeping your raw note files in a **private repository**.
+A pure-Emacs, Denote-first static blog generator. Write Org-mode notes in `.txt` (or `.org`) files, tag a subset with `publish`, and build/deploy HTML, category & tag pages, backlinks, an RSS feed, and a sitemap via `emacs --batch` and GitHub Pages—while keeping your raw note files in a **private repository**.
 
 ## Features
 
-- **Denote-first, `.txt` or `.org`:** Reads Denote filenames (`YYYYMMDDTHHMMSS--slug__tags.txt`) and standard Org keywords (`#+title:`, `#+date:`, `#+filetags:`, `#+identifier:`, `#+description:`, `#+slug:`).
+- **Denote-first, `.txt` or `.org`:** Reads Denote filenames (`YYYYMMDDTHHMMSS--slug__tags.txt`) and standard Org keywords (`#+title:`, `#+date:`, `#+filetags:`, `#+category:`, `#+identifier:`, `#+description:`, `#+slug:`).
+- **Single category + multiple tags:** Each post can belong to one `#+category:` (with dedicated `categories/index.html` and `categories/<slug>.html` pages) and multiple tags.
 - **Subset selection:** Any note matching `org-blog-file-regexp` (`.txt` or `.org`) with the `publish` tag (in `#+filetags:` or Denote's `__tags` suffix) is exported, unless it also has the `draft` tag.
 - **Safe `denote:` links & automatic backlinks:**
   - `[[denote:ID][label]]` to another published post resolves to its post URL and adds a **"Linked from"** backlink on the target post.
@@ -51,6 +52,7 @@ Optional Org keywords recognized by `publish.el`:
 #+title:       My Post Title
 #+date:        [2026-12-13 Sun 14:31]
 #+filetags:    :emacs:publish:
+#+category:    Emacs
 #+identifier:  20261213T143130
 #+description: Short summary for the index page and RSS feed.
 #+slug:        custom-url-slug

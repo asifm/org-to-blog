@@ -1,6 +1,7 @@
 #+title:      From Private Notes to a Public Blog
 #+date:       [2026-12-01 Tue 16:15]
 #+filetags:   :workflow:emacs:publish:
+#+category:   Workflow
 #+identifier: 20261201T161500
 #+description: Keeping raw Denote files private while automating public HTML builds.
 

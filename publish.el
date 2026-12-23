@@ -191,10 +191,15 @@ Returns a plist describing the note."
       (let ((org-inhibit-startup t))
         (org-mode))
       (let* ((kw (org-collect-keywords
-                  '("TITLE" "DATE" "FILETAGS" "IDENTIFIER" "DESCRIPTION" "SLUG")))
+                  '("TITLE" "DATE" "FILETAGS" "CATEGORY" "IDENTIFIER" "DESCRIPTION" "SLUG")))
              (title (or (cadr (assoc "TITLE" kw)) default-slug))
              (date-raw (cadr (assoc "DATE" kw)))
              (filetags-raw (cadr (assoc "FILETAGS" kw)))
+             (category-vals (delq nil (mapcar (lambda (v)
+                                                (let ((s (string-trim v)))
+                                                  (unless (string-empty-p s) s)))
+                                              (cdr (assoc "CATEGORY" kw)))))
+             (category (car category-vals))
              (id (or (cadr (assoc "IDENTIFIER" kw)) denote-id))
              (description (or (cadr (assoc "DESCRIPTION" kw)) ""))
              (custom-slug (cadr (assoc "SLUG" kw)))
@@ -205,12 +210,16 @@ Returns a plist describing the note."
              (parsed-date (org-blog--parse-date date-raw id))
              (words (count-words (point-min) (point-max)))
              (reading-time (max 1 (ceiling (/ (float words) 200.0)))))
+        (when (> (length category-vals) 1)
+          (message "Warning: %s has multiple #+category: values; using %S."
+                   (file-name-nondirectory filepath) category))
         (list :file filepath
               :id id
               :slug slug
               :url (format "posts/%s.html" slug)
               :title title
               :description description
+              :category category
               :date-time (car parsed-date)
               :date-str (cdr parsed-date)
               :reading-time reading-time
@@ -430,6 +439,7 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
              prefix (org-blog--html-escape org-blog-site-title))
      "      <nav class=\"site-nav\">\n"
      (format "        <a href=\"%sindex.html\">Posts</a>\n" prefix)
+     (format "        <a href=\"%scategories/index.html\">Categories</a>\n" prefix)
      (format "        <a href=\"%stags/index.html\">Tags</a>\n" prefix)
      (format "        <a href=\"%srss.xml\">RSS</a>\n" prefix)
      "      </nav>\n"
@@ -446,6 +456,14 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
      "  </footer>\n"
      "</body>\n"
      "</html>\n")))
+
+(defun org-blog--render-category-link (category prefix)
+  "Render an HTML link for CATEGORY using relative PREFIX."
+  (if (not category) ""
+    (format "<a class=\"category\" href=\"%scategories/%s.html\">%s</a>"
+            prefix
+            (org-blog--slugify category)
+            (org-blog--html-escape category))))
 
 (defun org-blog--render-tag-pills (tags prefix)
   "Render HTML tag links for TAGS using relative PREFIX."
@@ -536,6 +554,7 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
          (date-str (plist-get post :date-str))
          (reading-time (plist-get post :reading-time))
          (tags (plist-get post :public-tags))
+         (category (plist-get post :category))
          (desc (plist-get post :description))
          (body-html (plist-get post :body-html))
          (out-file (expand-file-name (format "posts/%s.html" slug) org-blog-output-dir)))
@@ -548,6 +567,7 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
              "    <div class=\"post-meta\">\n"
              (format "      <time datetime=\"%s\">%s</time>\n" date-str date-str)
              (format "      <span class=\"reading-time\">· %d min read</span>\n" reading-time)
+             (if category (concat "      " (org-blog--render-category-link category "../") "\n") "")
              (if tags (concat "      " (org-blog--render-tag-pills tags "../") "\n") "")
              "    </div>\n"
              "  </header>\n"
@@ -581,6 +601,7 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
             (url (plist-get post :url))
             (date-str (plist-get post :date-str))
             (desc (plist-get post :description))
+            (category (plist-get post :category))
             (tags (plist-get post :public-tags)))
         (concat
          "  <li class=\"post-item\">\n"
@@ -592,9 +613,14 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
          (if (string-empty-p desc) ""
            (format "    <p class=\"post-item-desc\">%s</p>\n"
                    (org-blog--html-escape desc)))
-         (if (null tags) ""
-           (format "    <div class=\"post-item-tags\">%s</div>\n"
-                   (org-blog--render-tag-pills tags prefix)))
+         (if (or category tags)
+             (format "    <div class=\"post-item-tags\">%s%s</div>\n"
+                     (if category
+                         (concat (org-blog--render-category-link category prefix)
+                                 (if tags " " ""))
+                       "")
+                     (if tags (org-blog--render-tag-pills tags prefix) ""))
+           "")
          "  </li>\n")))
     posts "")
    "</ul>\n"))
@@ -614,6 +640,45 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
          (out-file (expand-file-name "index.html" org-blog-output-dir)))
     (with-temp-file out-file
       (insert (org-blog--render-shell org-blog-site-title body 0)))))
+
+(defun org-blog--write-categories (posts)
+  "Write categories/index.html and categories/<category>.html for POSTS."
+  (let ((cat-map (make-hash-table :test 'equal))
+        (cats-dir (expand-file-name "categories" org-blog-output-dir)))
+    (make-directory cats-dir t)
+    (dolist (post posts)
+      (when-let* ((cat (plist-get post :category)))
+        (puthash cat (append (gethash cat cat-map) (list post)) cat-map)))
+    (let* ((all-cats (sort (hash-table-keys cat-map) #'string<))
+           (index-body
+            (concat
+             "<h1>Categories</h1>\n"
+             (if (null all-cats)
+                 "<p>No categories yet.</p>\n"
+               (concat
+                "<ul class=\"category-index\">\n"
+                (mapconcat
+                 (lambda (cat)
+                   (let ((count (length (gethash cat cat-map))))
+                     (format "  <li><a class=\"category\" href=\"%s.html\">%s</a> <span class=\"category-count\">(%d)</span></li>\n"
+                             (org-blog--slugify cat)
+                             (org-blog--html-escape cat)
+                             count)))
+                 all-cats "")
+                "</ul>\n")))))
+      (with-temp-file (expand-file-name "index.html" cats-dir)
+        (insert (org-blog--render-shell
+                 (format "Categories — %s" org-blog-site-title)
+                 index-body 1)))
+      (dolist (cat all-cats)
+        (let* ((cat-posts (gethash cat cat-map))
+               (cat-body (concat
+                          (format "<h1>%s</h1>\n" (org-blog--html-escape cat))
+                          (org-blog--render-post-list cat-posts "../"))))
+          (with-temp-file (expand-file-name (format "%s.html" (org-blog--slugify cat)) cats-dir)
+            (insert (org-blog--render-shell
+                     (format "%s — %s" cat org-blog-site-title)
+                     cat-body 1))))))))
 
 (defun org-blog--write-tags (posts)
   "Write tags/index.html and tags/<tag>.html for all public tags in POSTS."
@@ -707,6 +772,7 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
        "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
        (format "  <url><loc>%s/</loc></url>\n" org-blog-site-url)
+       (format "  <url><loc>%s/categories/</loc></url>\n" org-blog-site-url)
        (format "  <url><loc>%s/tags/</loc></url>\n" org-blog-site-url)
        (mapconcat
         (lambda (post)
@@ -748,6 +814,7 @@ EXTRA-HEAD is optional raw HTML appended to the <head> element."
             (older (when (< (1+ i) (length posts)) (nth (1+ i) posts))))
         (org-blog--write-post post newer older)))
     (org-blog--write-index posts)
+    (org-blog--write-categories posts)
     (org-blog--write-tags posts)
     (org-blog--write-rss posts)
     (org-blog--write-sitemap posts)

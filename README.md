@@ -70,7 +70,7 @@ For images and attachments, place them inside your notes directory (e.g., `image
 
 ## Emacs & Denote Configuration
 
-`publish.el` runs with `emacs --batch -Q` and requires **no third-party Emacs packages** (it uses `htmlize` automatically if available in your `load-path` or `vendor/`).
+`publish.el` runs with `emacs --batch -Q`, requires **Emacs 26+** (CI builds on Emacs 29.4), and needs **no third-party Emacs packages** (it uses `htmlize` automatically if available in your `load-path` or `vendor/`).
 
 **Denote is optional**—neither the `denote.el` package nor the Denote filename format is required. Plain `.org` or `.txt` files work using `#+title:`, `#+date:`, `#+filetags:`, and `#+category:` (with the filename slugified, or overridden by `#+slug:`). Denote IDs are only needed for `[[denote:ID][label]]` cross-links and automatic backlinks (and you can even set `#+identifier:` manually without Denote).
 
@@ -134,3 +134,9 @@ Keep this generator in a public repository (for free GitHub Pages) and your raw 
 - **Site & export settings:** Edit [config.el](config.el) (`org-blog-notes-dir`, `org-blog-sidenotes`, `org-blog-collapsible-headings`, `org-blog-enable-mathjax`, `org-blog-eval-babel`, etc.).
 - **Styling & fonts:** Edit [static/style.css](static/style.css).
 - **HTML layout, tags, or RSS:** Edit [publish.el](publish.el) (e.g., `org-blog--render-shell`).
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

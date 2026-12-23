@@ -7,14 +7,15 @@
 ;; without `org-blog-draft-tag' (default: "draft") are exported.
 ;;
 ;; Run headlessly:
-;;   Emacs --batch -Q --script publish.el
+;;   emacs --batch -Q --script publish.el
 ;;
 ;; Configure via the variables below or environment variables:
-;;   ORG_BLOG_NOTES_DIR   (default: "./example-notes")
-;;   ORG_BLOG_OUTPUT_DIR  (default: "./public")
-;;   ORG_BLOG_SITE_TITLE  (default: "Notes & Essays")
-;;   ORG_BLOG_SITE_URL    (default: "https://example.github.io")
-;;   ORG_BLOG_AUTHOR      (default: "Author")
+;;   ORG_BLOG_NOTES_DIR     (default: "~/Documents/org/blog")
+;;   ORG_BLOG_OUTPUT_DIR    (default: "./public")
+;;   ORG_BLOG_SITE_TITLE    (default: "Notes & Essays")
+;;   ORG_BLOG_SITE_SUBTITLE (default: "Selected notes published from Emacs & Org mode.")
+;;   ORG_BLOG_SITE_URL      (default: "https://example.github.io")
+;;   ORG_BLOG_AUTHOR        (default: "Author")
 
 ;;; Code:
 

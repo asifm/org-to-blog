@@ -4,7 +4,7 @@ A pure-Emacs, Denote-first static blog generator. Write Org-mode notes in `.txt`
 
 ## Features
 
-- **Denote-first, `.txt` or `.org`:** Reads Denote filenames (`YYYYMMDDTHHMMSS--slug__tags.txt`) and standard Org keywords (`#+title:`, `#+date:`, `#+filetags:`, `#+category:`, `#+identifier:`, `#+description:`, `#+slug:`).
+- **Denote-friendly (optional), `.txt` or `.org`:** Works with plain Org files using any filename, and also reads Denote filenames (`YYYYMMDDTHHMMSS--slug__tags.txt`). Recognizes standard Org keywords (`#+title:`, `#+date:`, `#+filetags:`, `#+category:`, `#+identifier:`, `#+description:`, `#+slug:`).
 - **Single category + multiple tags:** Each post can belong to one `#+category:` (with dedicated `categories/index.html` and `categories/<slug>.html` pages) and multiple tags.
 - **Subset selection:** Any note matching `org-blog-file-regexp` (`.txt` or `.org`) with the `publish` tag (in `#+filetags:` or Denote's `__tags` suffix) is exported, unless it also has the `draft` tag.
 - **Safe `denote:` links & automatic backlinks:**
@@ -72,7 +72,9 @@ For images and attachments, place them inside your notes directory (e.g., `image
 
 `publish.el` runs with `emacs --batch -Q` and requires **no third-party Emacs packages** (it uses `htmlize` automatically if available in your `load-path` or `vendor/`).
 
-If you use `denote.el` in Emacs and want `.txt` files with Org syntax (matching this repo's default), you may need to add the following to your Emacs config:
+**Denote is optional**—neither the `denote.el` package nor the Denote filename format is required. Plain `.org` or `.txt` files work using `#+title:`, `#+date:`, `#+filetags:`, and `#+category:` (with the filename slugified, or overridden by `#+slug:`). Denote IDs are only needed for `[[denote:ID][label]]` cross-links and automatic backlinks (and you can even set `#+identifier:` manually without Denote).
+
+If you do use `denote.el` in Emacs and want `.txt` files with Org syntax (matching this repo's default), you may need to add the following to your Emacs config:
 
 ```elisp
 ;; 1. Tell Denote to use .txt extensions with Org frontmatter/syntax
@@ -104,7 +106,9 @@ Keep this generator in a public repository (for free GitHub Pages) and your raw 
    - `SITE_URL`: your canonical URL (e.g., `https://youruser.github.io/org-to-blog`)
    - `SITE_AUTHOR`: your name
 4. **(Optional) Auto-rebuild when you push to your private notes repo:**
-   Add `.github/workflows/trigger-blog.yml` to your private notes repo, and add a token with `Contents: Read and write` on `org-to-blog` as `BLOG_DISPATCH_TOKEN` in your private repo's Secrets:
+   Without this step, pushing to your private notes repo won't rebuild the site automatically—trigger a deploy manually after pushing via **Actions → Build and Deploy Blog → Run workflow** (`gh workflow run deploy.yml`), or by pushing to `main` on `org-to-blog`.
+
+   To auto-rebuild on every push instead, add `.github/workflows/trigger-blog.yml` to your private notes repo, and add a token with `Contents: Read and write` on `org-to-blog` as `BLOG_DISPATCH_TOKEN` in your private repo's Secrets:
 
    ```yaml
    name: Trigger Blog Rebuild
